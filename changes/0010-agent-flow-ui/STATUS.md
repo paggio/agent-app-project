@@ -29,7 +29,7 @@ Merge order: chatbot-backend (additive, backward compatible) → infra → front
 - report: `changes/0010-agent-flow-ui/runs/20261130T115256Z/report.md`
 <!-- iterate:end -->
 
-- **verified** on dev — `/dev-push` run [46033089871](https://github.com/Paggio/agent-app-project/actions/runs/46033089871): 105 passed, 0 failed (23 from the change suite), after the amendment — before the 2026-11-30 correction, so not yet re-verified. Dev torn down 2026-11-27 (run 46040834204).
+- **verified** on dev — `/dev-push` run [46426438340](https://github.com/Paggio/agent-app-project/actions/runs/46426438340): 108 passed, 0 failed (26 from the change suite), after the 2026-11-30 correction. Dev is up.
 
 ## Blockers
 
