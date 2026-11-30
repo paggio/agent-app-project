@@ -34,9 +34,10 @@ git fetch -q origin && git merge-base --is-ancestor origin/main HEAD && git bran
 
 This file was loaded from whatever the root had checked out. Carry on only if that prints
 `main` or `chore/realign-<change>`. Anything else — a non-zero exit, a `feat/` branch — means
-stop and tell the user to `git switch main && git pull --ff-only` and run `/realign` again;
-a failing `chore/realign-` branch is behind a harness merge, so merge `origin/main` into it
-first. Do not switch and carry on: the instructions already loaded are that branch's. On
+stop, run `git switch main && git pull --ff-only` yourself, and invoke `/realign` again so
+this file reloads from `main`; a failing `chore/realign-` branch is behind a harness merge,
+so merge `origin/main` into it first. Do not switch and carry on: the instructions already
+loaded are that branch's. On
 2026-10-09 the root sat on a merged `feat/0007-dev-environment` whose copy of this file
 predated `0d97eb1`, and the lane started a `dev` apply nobody wanted
 (`retros/20261012T083322Z-realign-0007-dev-environment.md`).
@@ -209,7 +210,9 @@ already caught. The restart is what asserts the promise, because `docs/adr/0011`
 stack forgets everything on `down`: a promoted step that depends on something *produced*
 rather than served fails here and nowhere else. Expect that of a change with `jobs:`
 (`docs/adr/0014`) — its one-shot jobs run in the verify loop and never in the baseline, so
-every step reading what a job produced is unpromotable. Then commit on the same branch.
+every step reading what a job produced is unpromotable. The metrics release is the
+exception: `make up` seeds one (`docs/adr/0021`), so a metrics step is never `remote` for
+want of it. Then commit on the same branch.
 
 **Close the change out in the same commit.** The `<!-- iterate:begin -->` block in
 `changes/<change>/STATUS.md` is written by `iterate.sh` and records the *loop's* last

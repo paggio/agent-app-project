@@ -21,7 +21,8 @@ a slice, `fault: harness` otherwise. The seed is not an assertion and is counted
 ## Consequences
 
 - Every suite, and every product repo's e2e, may assume a served release locally.
-- Verify costs the two jobs' runtime (seconds on 0009's data).
+- Verify costs the two jobs' runtime (seconds on 0009's data); so does `make up`, which
+  seeds too so the baseline and e2e see the stack verify does.
 - A broken release job now fails changes that did not touch it — attributed to the harness,
   not dispatched.
 
