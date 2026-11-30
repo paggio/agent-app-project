@@ -1,9 +1,9 @@
 # Submodule SHAs known to work together
 # Regenerate with ./scripts/lock.sh
-# Updated: 2026-11-26T16:09:58Z
+# Updated: 2026-11-30T16:30:03Z
 analytics-dbt    3fd9eabaac5b8cf45af2089d036a60e039c32c0c
-chatbot-backend  dbce48fe83e44f1753385b4b992130e67e178cbe
-chatbot-eval     fde473b35ab9ce9490b9317697cdb5be68da65f9
-frontend         5672c6c2cf21e4e978469ca9da0cad7de233a964
-infra            98c46ed726860fbc7b3e42fbd5327f87900683c8
+chatbot-backend  2787347f332f463e420ce298cea330eab0a4e650
+chatbot-eval     fbd4e4d5f600c77bb85bfe89c866112a8f11f327
+frontend         23eb2c9d220b27c7dbb879a66e01e183bc2048a1
+infra            5d14b5803dba4bfe1f217d8e69afaa386429efc7
 metrics-gateway  9b85088345265d539db16ffd400bfdbbc84731e2
