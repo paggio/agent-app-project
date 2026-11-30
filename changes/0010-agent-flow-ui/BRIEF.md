@@ -26,6 +26,9 @@ Server — smoke, through the single origin:
       turn, `coordinate` first and `answer` last.
 - [ ] The non-streaming `POST …/messages` also stores and returns `steps`.
 - [ ] A turn naming a call id is routed to `calls` and its steps include `search_calls`.
+- [ ] On a turn with tool steps (calls, metrics), `answer` is still last: no step starts after it,
+      and it is the final element of the stored `steps`.
+- [ ] Every repo that vendors `contracts/openapi.yaml` (chatbot-eval included) carries 1.9.0.
 - [ ] Remotely, the stream reaches the browser's origin through CloudFront with the same events.
 
 Per-chat agents (amended 2026-11-27):

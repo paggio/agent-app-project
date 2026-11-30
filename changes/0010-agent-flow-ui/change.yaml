@@ -13,6 +13,7 @@ slices:
   - chatbot-backend
   - frontend
   - infra
+  - chatbot-eval
 
 # NEW REPOS, optional — only when the request explicitly asks for one (docs/adr/0020).
 # Each must also be in slices:. ./scripts/new-repo.sh <change> <name> creates, scaffolds
@@ -30,6 +31,15 @@ deploy:
   local: true
   # Shipped means deployed together (docs/adr/0002); the stream must survive the edge.
   infra: true
+
+# chatbot-eval's only change is re-vendoring contracts/ 1.9.0; the eval run proves it still
+# measures the backend this change built. docs/adr/0014.
+jobs:
+  - name: eval-run-meets-its-thresholds
+    service: eval
+    owner: chatbot-eval
+    expect_exit: 0
+    timeout_s: 1200
 
 smoke:
   file: smoke.yaml

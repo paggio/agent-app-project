@@ -1,5 +1,17 @@
 # 0010 — chatbot-backend slice
 
+> **Corrected 2026-11-30 — `answer` comes last.** On a metrics turn the `answer` step starts
+> ("Writing the answer") before the answering agent's gateway `tool` steps
+> (`describe_metric`, `query_metrics`), so live progress and the stored `steps` put `answer`
+> before the tools — against item 1 and the contract. Replace that: open the `answer` step
+> only once the agent's last tool call has finished, so no step starts after `answer` starts
+> and `answer` is the final element of `steps` on every turn. Also, a step keeps the `name`
+> it started with — a `retrieval` step that started as `search_semantic` must not complete
+> as `query_metrics`; emit one step per tool. Judged by
+> `a-metrics-question-runs-its-tools-before-the-answer`,
+> `every-stored-turn-ends-with-its-answer-step`, and `body_excludes` on
+> `a-call-question-steps-through-search-calls`.
+>
 > **Amended 2026-11-27 — per-chat agents.** Everything already built stays. Nothing is
 > removed. Add item 5 below. The contract was re-frozen (still 1.9.0): `CreateThreadRequest.agents`,
 > `Thread.agents`, and `contracts/README.md` § "Agent steps, progress and capabilities" →

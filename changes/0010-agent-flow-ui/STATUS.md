@@ -13,8 +13,9 @@
 | chatbot-backend | `feat/0010-agent-flow-ui` | [#12](https://github.com/paggio/chatbot-backend/pull/12) | ☐ | ☐ |
 | frontend | `feat/0010-agent-flow-ui` | [#11](https://github.com/paggio/frontend/pull/11) | ☐ | ☐ |
 | infra | `feat/0010-agent-flow-ui` | [#6](https://github.com/paggio/infra/pull/6) | ☐ | ☐ |
+| chatbot-eval | `feat/0010-agent-flow-ui` | — | ☐ | ☐ |
 
-Merge order: chatbot-backend (additive, backward compatible) → infra → frontend (needs the stream and capabilities).
+Merge order: chatbot-backend (additive, backward compatible) → infra → frontend (needs the stream and capabilities). chatbot-eval any time (vendored contract only).
 
 ## Deploy verification
 
@@ -52,3 +53,8 @@ Merge order: chatbot-backend (additive, backward compatible) → infra → front
 - Also asked: screenshots at the top of this repo's `README.md` — taken from the local stack
   (same commits as dev; dev's registration is closed to the harness) into `docs/screenshots/`.
   No step asserts it.
+
+## Corrected, 2026-11-30 — /ship-correct
+
+- Wrong: on a metrics turn `answer` started before the agent's gateway tool steps; and chatbot-eval still vendored `openapi.yaml` 1.8.0, so `check-docs` exited 1.
+- Criterion: "`answer` last" was always in the brief and contract, but asserted only on turns with no tools — now asserted on a metrics turn and in every stored turn. chatbot-eval became a slice; its oracle is verify's vendored-contracts preflight, plus the eval job.

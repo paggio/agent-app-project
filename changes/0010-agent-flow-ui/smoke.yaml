@@ -189,6 +189,28 @@ steps:
     expect:
       status: 200
       body_matches: 'event:\s*done\s*data:(?=[^\n]*"route"\s*:\s*"calls")(?=[^\n]*"agent"\s*:\s*"calls")[^\n]*"name"\s*:\s*"search_calls"'
+      # `answer` last: no step starts after it, and none follows it in the stored steps.
+      body_excludes: '"phase"\s*:\s*"started"[^\n]*"kind"\s*:\s*"answer".*"phase"\s*:\s*"started"|event:\s*done\s*data:[^\n]*"steps"\s*:\s*\[[^\[\]]*"kind"\s*:\s*"answer"[^\[\]]*"kind"\s*:\s*"(?:route|retrieval|tool)"'
+
+  # The answering agent calls gateway tools — the one turn where `answer` can land early.
+  - name: a-metrics-question-runs-its-tools-before-the-answer
+    owner: chatbot-backend
+    POST: /api/v1/threads/${flow_thread_id}/messages/stream
+    headers: *sse
+    body: {message: "What was GMV in SP in 2017?"}
+    retry: {attempts: 3, delay: 3.0}
+    expect:
+      status: 200
+      body_matches: 'event:\s*done\s*data:(?=[^\n]*"route"\s*:\s*"metrics")[^\n]*"kind"\s*:\s*"(?:retrieval|tool)"\s*,\s*"agent"\s*:\s*"metrics"[^\n]*"kind"\s*:\s*"answer"'
+      body_excludes: 'event:\s*error|"phase"\s*:\s*"started"[^\n]*"kind"\s*:\s*"answer".*"phase"\s*:\s*"started"|event:\s*done\s*data:[^\n]*"steps"\s*:\s*\[[^\[\]]*"kind"\s*:\s*"answer"[^\[\]]*"kind"\s*:\s*"(?:route|retrieval|tool)"'
+
+  - name: every-stored-turn-ends-with-its-answer-step
+    owner: chatbot-backend
+    GET: /api/v1/threads/${flow_thread_id}
+    expect:
+      status: 200
+      body_matches: '"route"\s*:\s*"metrics"'
+      body_excludes: '"steps"\s*:\s*\[[^\[\]]*"kind"\s*:\s*"answer"[^\[\]]*"kind"\s*:\s*"(?:route|retrieval|tool)"'
 
   # ───────────────────────────────────────────── per-chat agents (amendment)
 
@@ -276,3 +298,15 @@ steps:
       headers:
         content-type: '^text/event-stream'
       body_matches: 'event:\s*step.*event:\s*done'
+
+  # ───────────────────────────────────────────── the eval (its job proves the run)
+
+  - name: the-eval-published-its-dataset
+    owner: chatbot-eval
+    tags: [local]
+    GET: /v1/datasets?name=${EVAL_DATASET_NAME}
+    base: ${PHOENIX_BASE}
+    contract: false
+    expect:
+      status: 200
+      body_matches: '"name":\s*"${EVAL_DATASET_NAME}".*"example_count":\s*[1-9]'
