@@ -13,7 +13,7 @@
 | chatbot-backend | `feat/0010-agent-flow-ui` | [#12](https://github.com/paggio/chatbot-backend/pull/12) | ☐ | ☐ |
 | frontend | `feat/0010-agent-flow-ui` | [#11](https://github.com/paggio/frontend/pull/11) | ☐ | ☐ |
 | infra | `feat/0010-agent-flow-ui` | [#6](https://github.com/paggio/infra/pull/6) | ☐ | ☐ |
-| chatbot-eval | `feat/0010-agent-flow-ui` | — | ☐ | ☐ |
+| chatbot-eval | `feat/0010-agent-flow-ui` | [#5](https://github.com/paggio/chatbot-eval/pull/5) | ☐ | ☐ |
 
 Merge order: chatbot-backend (additive, backward compatible) → infra → frontend (needs the stream and capabilities). chatbot-eval any time (vendored contract only).
 
@@ -24,12 +24,12 @@ Merge order: chatbot-backend (additive, backward compatible) → infra → front
      thing that says they work together. -->
 
 <!-- iterate:begin -->
-- **verified-local** — 20261127T155856Z, 1 attempt(s)
-- first dispatch: chatbot-backend frontend (`--only`)
-- report: `changes/0010-agent-flow-ui/runs/20261127T155856Z/report.md`
+- **verified-local** — 20261130T115256Z, 1 attempt(s)
+- first dispatch: chatbot-backend chatbot-eval (`--only`)
+- report: `changes/0010-agent-flow-ui/runs/20261130T115256Z/report.md`
 <!-- iterate:end -->
 
-- **verified** on dev — `/dev-push` run [46033089871](https://github.com/Paggio/agent-app-project/actions/runs/46033089871): 105 passed, 0 failed (23 from the change suite), after the amendment. Dev is up.
+- **verified** on dev — `/dev-push` run [46033089871](https://github.com/Paggio/agent-app-project/actions/runs/46033089871): 105 passed, 0 failed (23 from the change suite), after the amendment — before the 2026-11-30 correction, so not yet re-verified. Dev torn down 2026-11-27 (run 46040834204).
 
 ## Blockers
 
