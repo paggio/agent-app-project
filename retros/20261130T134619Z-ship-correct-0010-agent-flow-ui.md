@@ -5,7 +5,7 @@ run: changes/0010-agent-flow-ui/runs/20261130T115256Z
 date: 2026-11-30
 verdict: coherent-with-warnings
 findings: 2 proposed, 6 recorded, 4 rejected
-pr: none
+pr: https://github.com/paggio/agent-app-project/pull/55
 ---
 
 ## State audit
