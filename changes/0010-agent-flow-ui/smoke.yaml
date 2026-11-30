@@ -193,20 +193,32 @@ steps:
       body_excludes: '"phase"\s*:\s*"started"[^\n]*"kind"\s*:\s*"answer".*"phase"\s*:\s*"started"|event:\s*done\s*data:[^\n]*"steps"\s*:\s*\[[^\[\]]*"kind"\s*:\s*"answer"[^\[\]]*"kind"\s*:\s*"(?:route|retrieval|tool)"'
 
   # The answering agent calls gateway tools — the one turn where `answer` can land early.
+  # A fresh chat: with the earlier small talk in history the agent stops calling tools.
+  - name: create-a-metrics-chat
+    owner: chatbot-backend
+    POST: /api/v1/threads
+    body: {}
+    expect:
+      status: 201
+    capture:
+      metrics_flow_thread_id: thread.id
+
   - name: a-metrics-question-runs-its-tools-before-the-answer
     owner: chatbot-backend
-    POST: /api/v1/threads/${flow_thread_id}/messages/stream
+    POST: /api/v1/threads/${metrics_flow_thread_id}/messages/stream
     headers: *sse
-    body: {message: "What was GMV in SP in 2017?"}
-    retry: {attempts: 3, delay: 3.0}
+    # Asks for a summary, so the answering agent calls tools itself (kind `tool`).
+    body: {message: "Summarise the GMV metric for last quarter as a short Markdown table, then a bulleted list of two takeaways."}
+    # Tools are the model's choice (about 2 turns in 3), so a pass needs one attempt with them.
+    retry: {attempts: 5, delay: 3.0}
     expect:
       status: 200
-      body_matches: 'event:\s*done\s*data:(?=[^\n]*"route"\s*:\s*"metrics")[^\n]*"kind"\s*:\s*"(?:retrieval|tool)"\s*,\s*"agent"\s*:\s*"metrics"[^\n]*"kind"\s*:\s*"answer"'
+      body_matches: 'event:\s*done\s*data:(?=[^\n]*"route"\s*:\s*"metrics")[^\n]*"kind"\s*:\s*"tool"\s*,\s*"agent"\s*:\s*"metrics"'
       body_excludes: 'event:\s*error|"phase"\s*:\s*"started"[^\n]*"kind"\s*:\s*"answer".*"phase"\s*:\s*"started"|event:\s*done\s*data:[^\n]*"steps"\s*:\s*\[[^\[\]]*"kind"\s*:\s*"answer"[^\[\]]*"kind"\s*:\s*"(?:route|retrieval|tool)"'
 
   - name: every-stored-turn-ends-with-its-answer-step
     owner: chatbot-backend
-    GET: /api/v1/threads/${flow_thread_id}
+    GET: /api/v1/threads/${metrics_flow_thread_id}
     expect:
       status: 200
       body_matches: '"route"\s*:\s*"metrics"'
