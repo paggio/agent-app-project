@@ -393,9 +393,17 @@ fi
 
 # ------------------------------------------------------------------------ seed
 # State every suite may assume, which no change should have to declare: a served metrics
-# release. A change with jobs owns its state sequence from cold volumes (above), so it is
-# not seeded. Not an assertion — counted nowhere. docs/adr/0021.
-if [ "$CHANGE_DEPLOY_LOCAL" = "1" ] && [ "${CHANGE_JOBS_COUNT:-0}" = "0" ]; then
+# release. A change whose jobs run a seed service owns that sequence from cold volumes
+# (above), so it is not seeded; any other change is — 0010's eval job needs a release.
+# Not an assertion — counted nowhere. docs/adr/0021.
+SEED_OWNED=0
+if [ "${CHANGE_JOBS_COUNT:-0}" != "0" ]; then
+  _job_services="$(./scripts/manifest.py "$CHANGE_DIR" --jobs | cut -f2)"
+  for _s in $(./scripts/seed-local.sh --services); do
+    grep -qx "$_s" <<< "$_job_services" && SEED_OWNED=1
+  done
+fi
+if [ "$CHANGE_DEPLOY_LOCAL" = "1" ] && [ "$SEED_OWNED" = "0" ]; then
   stage "seed: a published, indexed metrics release"
   set +e
   SEED_OWNER="$(./scripts/seed-local.sh --log-dir "$RUN_DIR")"; SEED_RC=$?
