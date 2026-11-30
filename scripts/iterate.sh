@@ -113,6 +113,20 @@ fi
 
 [ -n "$MAX_ATTEMPTS" ] || MAX_ATTEMPTS=2
 
+# fanout.sh publishes contracts/ to slices only, so a freeze that moves a spec a non-slice
+# repo vendors leaves that repo stale, and verify's preflight checks slices only: 0010's
+# chatbot-eval sat on the old openapi.yaml through three lanes until the user objected.
+NON_SLICES=""
+for r in $(./scripts/repos.py names); do
+  case " $CHANGE_SLICES " in *" $r "*) ;; *) NON_SLICES="$NON_SLICES,$r" ;; esac
+done
+if [ -n "$NON_SLICES" ] && ! VC_OUT="$(./scripts/vendor-contracts.sh --check --repos "${NON_SLICES#,}" 2>&1)"; then
+  echo "$VC_OUT" >&2
+  echo "iterate: a repo that is not a slice of $CHANGE vendors a contract it moved." >&2
+  echo "iterate: make it a slice whose brief re-vendors and commits it (/ship phase 3)." >&2
+  exit 2
+fi
+
 if [ "$DRY" = "1" ]; then
   echo "iterate: [dry-run] change:        $CHANGE"
   echo "iterate: [dry-run] slices:        $CHANGE_SLICES"

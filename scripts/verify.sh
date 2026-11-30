@@ -81,6 +81,10 @@ FAILED_STAGE=""
 OWNERS=""
 CURRENT_STAGE="startup"
 FAULT=""
+# Set when this run starts the stack. Before that, container logs are a previous run's, and
+# their credential errors say nothing about this failure — 0010's stale vendored copy, a
+# preflight slice fault, was reported `environment` with no owner.
+STACK_STARTED=0
 # Repos whose docs-currency assertion failed. Deferred, not fatal at once: the run goes on
 # so the same repair brief also carries any smoke failure. fail_stage merges them in.
 DOCS_OWNERS=""
@@ -146,7 +150,7 @@ finish() {
     # A provider refusing the stack's credentials is no slice's fault, and routing it as one
     # burned a repair dispatch in 0002, 0003, 0005, 0006 and 0008. docs/adr/0017 named this
     # class as the answer if it recurred with the reporting in place; it did.
-    if [ "$FAULT" = "slice" ]; then
+    if [ "$FAULT" = "slice" ] && [ "$STACK_STARTED" = "1" ]; then
       rejected="$(grep -lE 'UnrecognizedClientException|ExpiredTokenException' \
                     "$RUN_DIR"/*.container.log 2>/dev/null | xargs -n1 basename 2>/dev/null | tr '\n' ' ' || true)"
       if [ -n "$rejected" ]; then
@@ -350,6 +354,7 @@ if [ "$CHANGE_DEPLOY_LOCAL" = "1" ]; then
   # Tee'd, because compose names the failing service on a BUILD failure — and a build
   # failure leaves nothing "unhealthy" for `ps` to report, which is exactly the case where
   # the responsible repo used to be told nothing at all.
+  STACK_STARTED=1
   if ! ./scripts/stack.sh up ${BUILD_FLAG:+$BUILD_FLAG} 2>&1 | tee "$RUN_DIR/stack-up.log"; then
     bad="$(docker compose -f stack/compose.yml ps --format '{{.Service}} {{.Health}}' 2>/dev/null \
            | awk '$2!="healthy" && $2!="" {print $1}' | tr '\n' ' ')"
