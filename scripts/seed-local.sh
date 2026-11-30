@@ -4,7 +4,7 @@
 # routed to, and any metrics criterion fails for a change that never touched metrics
 # (0010). docs/adr/0021.
 #
-#   ./scripts/seed-local.sh [--log-dir DIR]
+#   ./scripts/seed-local.sh [--log-dir DIR | --services]
 #
 # Prints the owner of the first failing seed on stdout and exits 1; exit 0 when seeded.
 set -euo pipefail
@@ -14,6 +14,9 @@ LOG_DIR="."
 # service  owner  budget(s) — in order: the indexer indexes the newest published release.
 SEEDS="dbt-release analytics-dbt 1500
 indexer metrics-gateway 900"
+# --services: the seed services, one per line — verify.sh skips the seed for a change whose
+# own jobs run one of them.
+[ "${1:-}" = "--services" ] && { cut -d" " -f1 <<< "$SEEDS"; exit 0; }
 
 while read -r svc owner budget; do
   log="$LOG_DIR/seed-$svc.log"
