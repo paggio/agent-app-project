@@ -41,8 +41,9 @@ Merge order: chatbot-backend (additive, backward compatible) → infra → front
   per-chat agents, the proxy (`local`) and edge (`remote`) hops. Not the eval-dataset step
   (reads a job's output, `docs/adr/0014`) or in-repo checks.
 - Local baseline on a restarted stack: 129/0; e2e 106/106.
+- The pin on dev: `/dev-push --lock` [46463261795](https://github.com/Paggio/agent-app-project/actions/runs/46463261795) verified, 106/0; `/dev-eval` [46465324737](https://github.com/Paggio/agent-app-project/actions/runs/46465324737) passed. Dev is up.
 
-- **verified** on dev — `/dev-push` run [46426438340](https://github.com/Paggio/agent-app-project/actions/runs/46426438340): 108 passed, 0 failed (26 from the change suite), after the 2026-11-30 correction. Dev is up.
+- Pre-merge: feat-branch `/dev-push` [46426438340](https://github.com/Paggio/agent-app-project/actions/runs/46426438340) verified 108/0 — superseded by the pin's run above.
 
 ## Blockers
 
