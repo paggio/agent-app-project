@@ -10,10 +10,10 @@
 
 | Repo | Branch | PR | CI | Merged |
 | --- | --- | --- | --- | --- |
-| chatbot-backend | `feat/0010-agent-flow-ui` | [#12](https://github.com/paggio/chatbot-backend/pull/12) | ☐ | ☐ |
-| frontend | `feat/0010-agent-flow-ui` | [#11](https://github.com/paggio/frontend/pull/11) | ☐ | ☐ |
-| infra | `feat/0010-agent-flow-ui` | [#6](https://github.com/paggio/infra/pull/6) | ☐ | ☐ |
-| chatbot-eval | `feat/0010-agent-flow-ui` | [#5](https://github.com/paggio/chatbot-eval/pull/5) | ☐ | ☐ |
+| chatbot-backend | `feat/0010-agent-flow-ui` | [#12](https://github.com/paggio/chatbot-backend/pull/12) | ☑ | ☑ |
+| frontend | `feat/0010-agent-flow-ui` | [#11](https://github.com/paggio/frontend/pull/11) | ☑ | ☑ |
+| infra | `feat/0010-agent-flow-ui` | [#6](https://github.com/paggio/infra/pull/6) | ☑ | ☑ |
+| chatbot-eval | `feat/0010-agent-flow-ui` | [#5](https://github.com/paggio/chatbot-eval/pull/5) | ☑ | ☑ |
 
 Merge order: chatbot-backend (additive, backward compatible) → infra → frontend (needs the stream and capabilities). chatbot-eval any time (vendored contract only).
 
@@ -29,6 +29,19 @@ Merge order: chatbot-backend (additive, backward compatible) → infra → front
 - report: `changes/0010-agent-flow-ui/runs/20261130T115256Z/report.md`
 <!-- iterate:end -->
 
+### Merged — 2026-11-30, /realign
+
+- Merged: chatbot-backend#12, infra#6, frontend#11, chatbot-eval#5, agent-app-project#53.
+- `repos.lock`: analytics-dbt `3fd9eab`, chatbot-backend `2787347`, chatbot-eval `fbd4e4d`,
+  frontend `23eb2c9`, infra `5d14b58`, metrics-gateway `9b85088`.
+- Contract: agrees with what is served; the same six framework-declared 422s left unpromised.
+  Every consumer's vendored copy matches.
+- Promoted to `smoke/baseline.yaml`: session refusals, role and capabilities, the streamed
+  turn and its stored steps, `answer` last on a calls turn and (`remote`) on a metrics turn,
+  per-chat agents, the proxy (`local`) and edge (`remote`) hops. Not the eval-dataset step
+  (reads a job's output, `docs/adr/0014`) or in-repo checks.
+- Local baseline on a restarted stack: 129/0; e2e 106/106.
+
 - **verified** on dev — `/dev-push` run [46426438340](https://github.com/Paggio/agent-app-project/actions/runs/46426438340): 108 passed, 0 failed (26 from the change suite), after the 2026-11-30 correction. Dev is up.
 
 ## Blockers
@@ -37,7 +50,7 @@ Merge order: chatbot-backend (additive, backward compatible) → infra → front
 
 ## After merge
 
-- [ ] `./scripts/lock.sh` and commit `repos.lock`
+- [x] `./scripts/lock.sh` and commit `repos.lock`
 
 ## Corrected, 2026-11-27 — /ship-correct
 
