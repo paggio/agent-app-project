@@ -1665,3 +1665,257 @@ steps:
     POST: /api/v1/auth/logout
     expect:
       status: 204
+
+  # Promoted from changes/0010-agent-flow-ui, 2026-11-30. Self-contained: its own account.
+  # Tags re-judged: the three metrics answer-order steps are now [remote] — they need a
+  # published metrics release, which the baseline's cold local stack lacks (verify seeds
+  # one; `make smoke` does not). Proxy [local] / edge [remote] carried: each hop exists in
+  # one pass only. Not promoted: the eval-dataset step (reads a job's output, ADR 0014) and
+  # in-repo checks (body validation, the JSON endpoint's steps, the route-step regex).
+
+  - name: capabilities-require-a-session
+    owner: chatbot-backend
+    GET: /api/v1/capabilities
+    expect:
+      status: 401
+      json: {error: {code: AUTH_REQUIRED}}
+
+  - name: the-stream-requires-a-session
+    owner: chatbot-backend
+    POST: /api/v1/threads/nonexistent/messages/stream
+    headers: {Accept: text/event-stream}
+    body: {message: hello}
+    expect:
+      status: 401
+      json: {error: {code: AUTH_REQUIRED}}
+
+  - name: register-flow-account
+    owner: chatbot-backend
+    POST: /api/v1/auth/register
+    body:
+      email: smoke-flow-${SMOKE_RUN_ID}@auth.test
+      password: "${SMOKE_PASSWORD}"
+      signup_code: "${SIGNUP_CODE}"
+      display_name: Smoke Flow
+    expect:
+      status: [201, 409]
+
+  - name: login-flow-account
+    owner: chatbot-backend
+    POST: /api/v1/auth/login
+    body:
+      email: smoke-flow-${SMOKE_RUN_ID}@auth.test
+      password: "${SMOKE_PASSWORD}"
+    expect:
+      status: 200
+      cookie: session
+
+  - name: me-carries-the-member-role
+    owner: chatbot-backend
+    GET: /api/v1/auth/me
+    expect:
+      status: 200
+      json: {user: {role: member}}
+
+  - name: capabilities-name-the-role-and-visibility
+    owner: chatbot-backend
+    GET: /api/v1/capabilities
+    expect:
+      status: 200
+      json:
+        role: member
+        visibility: {steps: true}
+      # Nothing is disallowed for member.
+      body_excludes: '"allowed"\s*:\s*false'
+
+  - name: capabilities-list-every-spoke-and-its-tools
+    owner: chatbot-backend
+    GET: /api/v1/capabilities
+    expect:
+      status: 200
+      body_matches: '^(?=.*"name"\s*:\s*"general")(?=.*"name"\s*:\s*"documents")(?=.*"name"\s*:\s*"search_documents")(?=.*"name"\s*:\s*"calls")(?=.*"name"\s*:\s*"search_calls")'
+
+  - name: capabilities-list-the-metrics-spoke-and-the-gateway-tools
+    owner: chatbot-backend
+    # The gateway runs in the local stack (0009); on dev too.
+    GET: /api/v1/capabilities
+    expect:
+      status: 200
+      body_matches: '^(?=.*"name"\s*:\s*"metrics")(?=.*"search_semantic")(?=.*"query_metrics")(?=.*"run_saved_query")(?=.*"describe_metric")(?=.*"describe_saved_query")(?=.*"get_dimension_values")'
+
+  - name: create-a-flow-chat
+    owner: chatbot-backend
+    POST: /api/v1/threads
+    body: {}
+    expect:
+      status: 201
+    capture:
+      flow_thread_id: thread.id
+
+  - name: the-stream-refuses-an-unknown-chat
+    owner: chatbot-backend
+    POST: /api/v1/threads/not-a-chat-${SMOKE_RUN_ID}/messages/stream
+    headers: {Accept: text/event-stream}
+    body: {message: hello}
+    expect:
+      status: 404
+      json: {error: {code: THREAD_NOT_FOUND}}
+
+  - name: a-turn-streams-steps-then-done
+    owner: chatbot-backend
+    POST: /api/v1/threads/${flow_thread_id}/messages/stream
+    headers: {Accept: text/event-stream}
+    body:
+      message: "Name two colours as a Markdown list."
+    retry: {attempts: 3, delay: 3.0}
+    expect:
+      status: 200
+      headers:
+        content-type: '^text/event-stream'
+      # started before completed, then exactly one done, and it is last.
+      body_matches: 'event:\s*step\s*data:[^\n]*"phase"\s*:\s*"started".*event:\s*step\s*data:[^\n]*"phase"\s*:\s*"completed".*event:\s*done\s*data:[^\n]*"steps"\s*:\s*\[\s*\{'
+      # No error, and nothing after done.
+      body_excludes: 'event:\s*error|event:\s*done.*event:'
+
+  - name: the-transcript-stores-the-steps-in-order
+    owner: chatbot-backend
+    GET: /api/v1/threads/${flow_thread_id}
+    expect:
+      status: 200
+      # Within one turn's steps: coordinate before answer.
+      body_matches: '"steps"\s*:\s*\[\s*\{(?:(?!"steps").)*?"name"\s*:\s*"coordinate"(?:(?!"steps").)*?"name"\s*:\s*"answer"'
+
+  - name: a-call-question-steps-through-search-calls
+    owner: chatbot-backend
+    # Names a call id, so the coordinator must route to calls (contracts/README.md).
+    POST: /api/v1/threads/${flow_thread_id}/messages/stream
+    headers: {Accept: text/event-stream}
+    body: {message: "What happened on CALL-FLOW${SMOKE_RUN_ID}?"}
+    retry: {attempts: 3, delay: 3.0}
+    expect:
+      status: 200
+      body_matches: 'event:\s*done\s*data:(?=[^\n]*"route"\s*:\s*"calls")(?=[^\n]*"agent"\s*:\s*"calls")[^\n]*"name"\s*:\s*"search_calls"'
+      # `answer` last: no step starts after it, and none follows it in the stored steps.
+      body_excludes: '"phase"\s*:\s*"started"[^\n]*"kind"\s*:\s*"answer".*"phase"\s*:\s*"started"|event:\s*done\s*data:[^\n]*"steps"\s*:\s*\[[^\[\]]*"kind"\s*:\s*"answer"[^\[\]]*"kind"\s*:\s*"(?:route|retrieval|tool)"'
+
+  - name: create-a-metrics-chat
+    owner: chatbot-backend
+    tags: [remote]
+    POST: /api/v1/threads
+    body: {}
+    expect:
+      status: 201
+    capture:
+      metrics_flow_thread_id: thread.id
+
+  - name: a-metrics-question-runs-its-tools-before-the-answer
+    owner: chatbot-backend
+    tags: [remote]
+    POST: /api/v1/threads/${metrics_flow_thread_id}/messages/stream
+    headers: {Accept: text/event-stream}
+    # Asks for a summary, so the answering agent calls tools itself (kind `tool`).
+    body: {message: "Summarise the GMV metric for last quarter as a short Markdown table, then a bulleted list of two takeaways."}
+    # Tools are the model's choice (about 2 turns in 3), so a pass needs one attempt with them.
+    retry: {attempts: 5, delay: 3.0}
+    expect:
+      status: 200
+      body_matches: 'event:\s*done\s*data:(?=[^\n]*"route"\s*:\s*"metrics")[^\n]*"kind"\s*:\s*"tool"\s*,\s*"agent"\s*:\s*"metrics"'
+      body_excludes: 'event:\s*error|"phase"\s*:\s*"started"[^\n]*"kind"\s*:\s*"answer".*"phase"\s*:\s*"started"|event:\s*done\s*data:[^\n]*"steps"\s*:\s*\[[^\[\]]*"kind"\s*:\s*"answer"[^\[\]]*"kind"\s*:\s*"(?:route|retrieval|tool)"'
+
+  - name: every-stored-turn-ends-with-its-answer-step
+    owner: chatbot-backend
+    tags: [remote]
+    GET: /api/v1/threads/${metrics_flow_thread_id}
+    expect:
+      status: 200
+      body_matches: '"route"\s*:\s*"metrics"'
+      body_excludes: '"steps"\s*:\s*\[[^\[\]]*"kind"\s*:\s*"answer"[^\[\]]*"kind"\s*:\s*"(?:route|retrieval|tool)"'
+
+  - name: a-chat-defaults-to-every-allowed-agent
+    owner: chatbot-backend
+    GET: /api/v1/threads/${flow_thread_id}
+    expect:
+      status: 200
+      body_matches: '"agents"\s*:\s*\[(?=[^\]]*"general")(?=[^\]]*"documents")(?=[^\]]*"calls")(?=[^\]]*"metrics")'
+
+  - name: an-unknown-agent-is-refused
+    owner: chatbot-backend
+    POST: /api/v1/threads
+    body: {agents: [general, no-such-agent]}
+    expect:
+      status: 422
+
+  - name: create-a-scoped-chat
+    owner: chatbot-backend
+    POST: /api/v1/threads
+    body: {agents: [general, documents]}
+    expect:
+      status: 201
+      body_matches: '"agents"\s*:\s*\[\s*"general"\s*,\s*"documents"\s*\]'
+    capture:
+      scoped_thread_id: thread.id
+
+  - name: a-chats-agents-cannot-change
+    owner: chatbot-backend
+    PATCH: /api/v1/threads/${scoped_thread_id}
+    body: {title: "Scoped ${SMOKE_RUN_ID}", agents: [general, documents, calls]}
+    expect:
+      status: 200
+      body_matches: '"agents"\s*:\s*\[\s*"general"\s*,\s*"documents"\s*\]'
+
+  - name: a-scoped-chat-is-not-routed-to-an-unselected-agent
+    owner: chatbot-backend
+    # Names a call id, which would route to calls — but this chat did not select calls.
+    POST: /api/v1/threads/${scoped_thread_id}/messages/stream
+    headers: {Accept: text/event-stream}
+    body: {message: "What happened on CALL-SCOPE${SMOKE_RUN_ID}?"}
+    retry: {attempts: 3, delay: 3.0}
+    expect:
+      status: 200
+      body_matches: 'event:\s*done\s*data:'
+      body_excludes: '"route"\s*:\s*"calls"|"name"\s*:\s*"search_calls"|event:\s*error'
+
+  - name: the-scoped-chat-keeps-its-agents
+    owner: chatbot-backend
+    GET: /api/v1/threads/${scoped_thread_id}
+    expect:
+      status: 200
+      body_matches: '"agents"\s*:\s*\[\s*"general"\s*,\s*"documents"\s*\]'
+
+  - name: a-turn-streams-through-the-proxy
+    owner: frontend
+    tags: [local]
+    # The proxy must carry the event stream, compressed or not, with its type intact.
+    POST: /api/v1/threads/${flow_thread_id}/messages/stream
+    headers:
+      Accept: text/event-stream
+      Accept-Encoding: gzip
+    body: {message: "One more, through the proxy."}
+    retry: {attempts: 3, delay: 3.0}
+    expect:
+      status: 200
+      headers:
+        content-type: '^text/event-stream'
+      body_matches: 'event:\s*step.*event:\s*done'
+
+  - name: a-turn-streams-through-the-edge
+    owner: infra
+    tags: [remote]
+    # CloudFront → ALB → proxy → backend on dev: same events, nothing cut or rewritten.
+    POST: /api/v1/threads/${flow_thread_id}/messages/stream
+    headers:
+      Accept: text/event-stream
+      Accept-Encoding: gzip
+    body: {message: "One more, through the edge."}
+    retry: {attempts: 3, delay: 5.0}
+    expect:
+      status: 200
+      headers:
+        content-type: '^text/event-stream'
+      body_matches: 'event:\s*step.*event:\s*done'
+
+  - name: logout-the-flow-account
+    owner: chatbot-backend
+    POST: /api/v1/auth/logout
+    expect:
+      status: 204
