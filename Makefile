@@ -47,12 +47,15 @@ help: ## Show this list
 
 # ── the stack ────────────────────────────────────────────────────────────────────────
 
-up: ## Build and start everything, blocking until every service is healthy
+# Seeded, so `make smoke` and `make e2e` see the release verify gives every suite
+# (docs/adr/0021); 0010's realign tagged its own metrics criterion `remote` for want of one.
+up: ## Build and start everything, blocking until every service is healthy, then seed
 	@./scripts/stack.sh up
+	@$(MAKE) --no-print-directory seed
 	@$(MAKE) --no-print-directory urls
 
-seed: ## Publish and index a metrics release in the running stack (verify does this itself)
-	@./scripts/seed-local.sh
+seed: ## Publish and index a metrics release in the running stack (up and verify do this)
+	@mkdir -p runs/seed && ./scripts/seed-local.sh --log-dir runs/seed
 
 down: ## Stop everything and drop the volumes
 	@./scripts/stack.sh down
